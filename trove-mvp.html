@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TROVE — Operations Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Mono:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #fafaf8;
+    --cream: #f4f2ec;
+    --stone: #e8e4db;
+    --muted: #9a9590;
+    --border: #ddd9d0;
+    --accent: #2c2c2c;
+    --gold: #b89a6a;
+    --gold-light: #f0e8d8;
+    --green: #3d6b4f;
+    --green-light: #e8f0eb;
+    --amber: #8a5c2e;
+    --amber-light: #f5ead8;
+    --red: #8a3030;
+    --red-light: #f5e0e0;
+    --blue: #2c4a7a;
+    --blue-light: #e0e8f5;
+    --sidebar-w: 220px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--black); min-height: 100vh; display: flex; font-size: 14px; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: var(--sidebar-w); min-height: 100vh; background: var(--black);
+    display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; z-index: 100;
+  }
+  .sidebar-logo {
+    padding: 28px 24px 20px;
+    border-bottom: 0.5px solid rgba(255,255,255,0.1);
+  }
+  .logo-text {
+    font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 300;
+    letter-spacing: 0.25em; color: var(--white); text-transform: uppercase;
+  }
+  .logo-sub { font-size: 9px; letter-spacing: 0.2em; color: var(--muted); margin-top: 2px; text-transform: uppercase; font-family: 'DM Mono', monospace; }
+  .nav { padding: 16px 0; flex: 1; }
+  .nav-section { padding: 12px 24px 4px; font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255,255,255,0.25); font-family: 'DM Mono', monospace; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 24px;
+    color: rgba(255,255,255,0.5); cursor: pointer; font-size: 13px; font-weight: 300;
+    transition: all 0.15s; border-left: 2px solid transparent;
+  }
+  .nav-item:hover { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.04); }
+  .nav-item.active { color: var(--white); border-left-color: var(--gold); background: rgba(184,154,106,0.08); }
+  .nav-icon { font-size: 15px; width: 18px; text-align: center; }
+  .sidebar-footer { padding: 16px 24px; border-top: 0.5px solid rgba(255,255,255,0.1); }
+  .user-chip { display: flex; align-items: center; gap: 8px; }
+  .user-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--gold); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; color: var(--black); }
+  .user-name { font-size: 12px; color: rgba(255,255,255,0.6); }
+  .user-role { font-size: 10px; color: rgba(255,255,255,0.3); }
+
+  /* MAIN */
+  .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  .topbar {
+    background: var(--white); border-bottom: 0.5px solid var(--border);
+    padding: 0 32px; height: 58px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 400; color: var(--black); }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .topbar-badge { background: var(--red-light); color: var(--red); font-size: 11px; padding: 3px 10px; border-radius: 99px; font-weight: 400; cursor: pointer; }
+  .topbar-btn { background: var(--black); color: var(--white); font-size: 12px; padding: 7px 16px; border-radius: 4px; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; letter-spacing: 0.03em; }
+
+  .content { padding: 28px 32px; flex: 1; }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* STAT ROW */
+  .stat-row { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 24px; }
+  .stat-card { background: var(--white); border: 0.5px solid var(--border); border-radius: 8px; padding: 18px 20px; }
+  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; margin-bottom: 6px; }
+  .stat-value { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 400; color: var(--black); }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .stat-up { color: var(--green); }
+  .stat-down { color: var(--red); }
+
+  /* FILTER BAR */
+  .filter-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+  .filter-bar input, .filter-bar select {
+    background: var(--white); border: 0.5px solid var(--border); border-radius: 5px;
+    padding: 8px 12px; font-size: 13px; font-family: 'DM Sans', sans-serif; color: var(--black);
+    outline: none; transition: border-color 0.15s;
+  }
+  .filter-bar input { width: 220px; }
+  .filter-bar input:focus, .filter-bar select:focus { border-color: var(--gold); }
+  .filter-bar select { min-width: 140px; cursor: pointer; }
+  .filter-clear { font-size: 12px; color: var(--muted); cursor: pointer; padding: 8px 4px; text-decoration: underline; }
+
+  /* TABLE */
+  .table-wrap { background: var(--white); border: 0.5px solid var(--border); border-radius: 8px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: var(--cream); padding: 11px 14px; text-align: left; font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 0.5px solid var(--border); white-space: nowrap; }
+  tbody tr { border-bottom: 0.5px solid var(--stone); transition: background 0.1s; cursor: pointer; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--cream); }
+  td { padding: 11px 14px; font-size: 13px; color: var(--black); vertical-align: middle; }
+  .td-secondary { color: var(--muted); font-size: 12px; }
+
+  /* BADGES */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 400; white-space: nowrap; }
+  .badge-green { background: var(--green-light); color: var(--green); }
+  .badge-amber { background: var(--amber-light); color: var(--amber); }
+  .badge-red { background: var(--red-light); color: var(--red); }
+  .badge-blue { background: var(--blue-light); color: var(--blue); }
+  .badge-stone { background: var(--stone); color: var(--accent); }
+  .badge-gold { background: var(--gold-light); color: var(--amber); }
+
+  /* LOCATION DOT */
+  .loc-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot-green { background: var(--green); }
+  .dot-amber { background: #d4a72c; }
+  .dot-blue { background: var(--blue); }
+  .dot-red { background: var(--red); }
+
+  /* SECTION HEADER */
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-title { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 400; }
+  .section-action { font-size: 12px; color: var(--gold); cursor: pointer; text-decoration: underline; }
+
+  /* PANEL GRID */
+  .panel-grid { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 16px; margin-bottom: 24px; }
+  .panel { background: var(--white); border: 0.5px solid var(--border); border-radius: 8px; padding: 20px; }
+  .panel-title { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 14px; }
+
+  /* NOTIFICATION FEED */
+  .notif-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 0.5px solid var(--stone); }
+  .notif-item:last-child { border-bottom: none; }
+  .notif-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; }
+  .notif-body { flex: 1; }
+  .notif-text { font-size: 13px; color: var(--black); line-height: 1.4; }
+  .notif-time { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: 'DM Mono', monospace; }
+  .notif-badge { display: inline-block; margin-top: 4px; }
+
+  /* MAP VIEW */
+  .map-container { background: var(--white); border: 0.5px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 20px; }
+  .map-search { display: flex; gap: 10px; padding: 16px 20px; border-bottom: 0.5px solid var(--border); }
+  .map-search input { flex: 1; background: var(--cream); border: 0.5px solid var(--border); border-radius: 5px; padding: 9px 14px; font-size: 13px; font-family: 'DM Sans', sans-serif; outline: none; }
+  .map-search button { background: var(--black); color: var(--white); border: none; border-radius: 5px; padding: 9px 20px; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .map-area { height: 340px; background: #e8eaf0; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .map-svg { width: 100%; height: 100%; }
+
+  /* MAP TRACKING RESULT */
+  .track-result { padding: 16px 20px; border-top: 0.5px solid var(--border); }
+  .track-info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .track-field label { font-size: 10px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; display: block; margin-bottom: 3px; }
+  .track-field span { font-size: 13px; color: var(--black); }
+  .track-timeline { display: flex; align-items: center; gap: 0; margin-top: 16px; }
+  .track-step { flex: 1; display: flex; flex-direction: column; align-items: center; }
+  .track-step-dot { width: 10px; height: 10px; border-radius: 50%; z-index: 2; }
+  .track-step-line { height: 2px; width: 100%; background: var(--stone); margin-top: -6px; }
+  .track-step-line.done { background: var(--green); }
+  .track-step-label { font-size: 10px; color: var(--muted); margin-top: 6px; text-align: center; }
+
+  /* INSURANCE TABLE */
+  .insurance-summary { background: var(--gold-light); border: 0.5px solid #d4b88a; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; display: flex; gap: 32px; }
+  .ins-field label { font-size: 10px; color: var(--amber); letter-spacing: 0.06em; text-transform: uppercase; display: block; margin-bottom: 2px; }
+  .ins-field span { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 400; color: var(--black); }
+
+  /* SHOPIFY */
+  .shopify-status { display: flex; align-items: center; gap: 10px; background: var(--green-light); border: 0.5px solid #b0d4bc; border-radius: 8px; padding: 14px 20px; margin-bottom: 20px; }
+  .shopify-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(0.9)} }
+  .shopify-text { font-size: 13px; color: var(--green); font-weight: 400; }
+
+  /* ALERTS */
+  .alert { display: flex; gap: 12px; background: var(--white); border: 0.5px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; align-items: flex-start; }
+  .alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .alert-body .alert-title { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+  .alert-body .alert-desc { font-size: 12px; color: var(--muted); }
+  .alert-time { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; white-space: nowrap; }
+  .alert-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-sm { font-size: 12px; padding: 5px 12px; border-radius: 4px; border: 0.5px solid var(--border); background: var(--white); cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--black); }
+  .btn-sm-primary { background: var(--black); color: var(--white); border-color: var(--black); }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--white); border-radius: 10px; width: 560px; max-height: 80vh; overflow-y: auto; }
+  .modal-header { padding: 20px 24px 16px; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-title { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 400; }
+  .modal-close { font-size: 20px; cursor: pointer; color: var(--muted); line-height: 1; }
+  .modal-body { padding: 20px 24px; }
+  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field label { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+  .form-field input, .form-field select, .form-field textarea {
+    background: var(--cream); border: 0.5px solid var(--border); border-radius: 5px;
+    padding: 9px 12px; font-size: 13px; font-family: 'DM Sans', sans-serif; color: var(--black); outline: none;
+  }
+  .form-field textarea { resize: vertical; min-height: 80px; }
+  .modal-footer { padding: 16px 24px; border-top: 0.5px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-cancel { background: var(--white); border: 0.5px solid var(--border); padding: 9px 18px; border-radius: 5px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; }
+  .btn-save { background: var(--black); color: var(--white); border: none; padding: 9px 18px; border-radius: 5px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; }
+
+  /* ITEM DETAIL PANEL */
+  .detail-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 0.5px solid var(--stone); font-size: 13px; }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label { color: var(--muted); }
+  .detail-val { font-weight: 400; text-align: right; }
+
+  /* EMPTY */
+  .empty-state { text-align: center; padding: 48px 24px; color: var(--muted); }
+  .empty-state div { font-size: 32px; margin-bottom: 10px; }
+  .empty-state p { font-size: 13px; }
+
+  /* WEBHOOK LOG */
+  .webhook-row { font-family: 'DM Mono', monospace; font-size: 11px; padding: 8px 14px; border-bottom: 0.5px solid var(--stone); display: flex; gap: 14px; align-items: center; }
+  .webhook-row:last-child { border-bottom: none; }
+  .webhook-method { padding: 2px 7px; border-radius: 3px; background: var(--green-light); color: var(--green); font-size: 10px; }
+  .webhook-url { color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .webhook-status { color: var(--green); }
+  .webhook-time { color: var(--muted); }
+
+  /* RESPONSIVE adjustments */
+  @media (max-width: 900px) {
+    .stat-row { grid-template-columns: repeat(2,1fr); }
+    .panel-grid { grid-template-columns: 1fr; }
+    .track-info { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-text">Trove</div>
+    <div class="logo-sub">Operations Platform</div>
+  </div>
+  <div class="nav">
+    <div class="nav-section">Inventory</div>
+    <div class="nav-item active" onclick="showPage('inventory')">
+      <span class="nav-icon">◫</span> All inventory
+    </div>
+    <div class="nav-item" onclick="showPage('notifications')">
+      <span class="nav-icon">◎</span> Notifications
+      <span style="margin-left:auto;background:#8a3030;color:#fff;font-size:9px;padding:2px 6px;border-radius:99px;">3</span>
+    </div>
+    <div class="nav-section" style="margin-top:8px;">Fulfilment</div>
+    <div class="nav-item" onclick="showPage('tracking')">
+      <span class="nav-icon">◉</span> Order tracking
+    </div>
+    <div class="nav-item" onclick="showPage('shopify')">
+      <span class="nav-icon">⬡</span> Shopify connect
+    </div>
+    <div class="nav-section" style="margin-top:8px;">Finance</div>
+    <div class="nav-item" onclick="showPage('insurance')">
+      <span class="nav-icon">◈</span> Insurance register
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="user-avatar">F</div>
+      <div>
+        <div class="user-name">Florian</div>
+        <div class="user-role">Admin</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="page-title">All inventory</div>
+    <div class="topbar-right">
+      <div class="topbar-badge" onclick="showPage('notifications')">3 alerts</div>
+      <button class="topbar-btn" onclick="openAddModal()">+ Add item</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ========== INVENTORY PAGE ========== -->
+    <div class="page active" id="page-inventory">
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-label">Total items</div>
+          <div class="stat-value" id="stat-total">24</div>
+          <div class="stat-sub">across 8 designers</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">With suppliers</div>
+          <div class="stat-value" id="stat-supplier">9</div>
+          <div class="stat-sub">awaiting shipment</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">At 3PL facility</div>
+          <div class="stat-value" id="stat-3pl">15</div>
+          <div class="stat-sub">Clipper Logistics</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Consignment value</div>
+          <div class="stat-value">£68,400</div>
+          <div class="stat-sub stat-up">+12% vs last month</div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="search-input" placeholder="Search by SKU, designer, description…" oninput="filterTable()">
+        <select id="filter-designer" onchange="filterTable()">
+          <option value="">All designers</option>
+          <option>16Arlington</option>
+          <option>Ahluwalia</option>
+          <option>Edeline Lee</option>
+          <option>Roksanda</option>
+          <option>Simone Rocha</option>
+          <option>Standing Ground</option>
+          <option>Emilia Wickstead</option>
+          <option>Rejina Pyo</option>
+        </select>
+        <select id="filter-category" onchange="filterTable()">
+          <option value="">All categories</option>
+          <option>Outerwear</option>
+          <option>Dresses</option>
+          <option>Knitwear</option>
+          <option>Accessories</option>
+          <option>Trousers</option>
+          <option>Tops</option>
+        </select>
+        <select id="filter-location" onchange="filterTable()">
+          <option value="">All locations</option>
+          <option value="supplier">With supplier</option>
+          <option value="3pl">At 3PL</option>
+        </select>
+        <select id="filter-packaging" onchange="filterTable()">
+          <option value="">All packaging</option>
+          <option value="trove">TROVE branded</option>
+          <option value="supplier">Supplier provides</option>
+        </select>
+        <span class="filter-clear" onclick="clearFilters()">Clear filters</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Designer</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th>Location</th>
+              <th>Packaging</th>
+              <th>Status</th>
+              <th>RRP</th>
+              <th>Listed</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-tbody"></tbody>
+        </table>
+      </div>
+      <div id="empty-inventory" class="empty-state" style="display:none;">
+        <div>◫</div>
+        <p>No items match your filters.</p>
+      </div>
+    </div>
+
+    <!-- ========== NOTIFICATIONS PAGE ========== -->
+    <div class="page" id="page-notifications">
+      <div class="alert">
+        <span class="alert-icon">🔴</span>
+        <div class="alert-body" style="flex:1;">
+          <div class="alert-title">Supplier shipment confirmed — Ahluwalia</div>
+          <div class="alert-desc">6 items dispatched via DHL. Tracking: DHL-8842991. Expected at Clipper: 8 Apr.</div>
+          <div class="alert-actions">
+            <button class="btn-sm btn-sm-primary" onclick="showPage('tracking')">View tracking</button>
+            <button class="btn-sm">Mark resolved</button>
+          </div>
+        </div>
+        <div class="alert-time">2h ago</div>
+      </div>
+      <div class="alert">
+        <span class="alert-icon">🟡</span>
+        <div class="alert-body" style="flex:1;">
+          <div class="alert-title">3PL pickup confirmed — order #TRV-2041</div>
+          <div class="alert-desc">Clipper Logistics confirmed pickup for Roksanda coat (SKU: RK-OW-003). Buyer notified.</div>
+          <div class="alert-actions">
+            <button class="btn-sm">View order</button>
+            <button class="btn-sm">Mark resolved</button>
+          </div>
+        </div>
+        <div class="alert-time">5h ago</div>
+      </div>
+      <div class="alert">
+        <span class="alert-icon">🔵</span>
+        <div class="alert-body" style="flex:1;">
+          <div class="alert-title">Shopify order received — action required</div>
+          <div class="alert-desc">New purchase: Simone Rocha Bow Dress (SKU: SR-DR-001). Item at 3PL — notify Clipper for pick and pack. Packaging: TROVE branded.</div>
+          <div class="alert-actions">
+            <button class="btn-sm btn-sm-primary" onclick="showPage('shopify')">Notify 3PL</button>
+            <button class="btn-sm">View order</button>
+          </div>
+        </div>
+        <div class="alert-time">Yesterday 14:32</div>
+      </div>
+
+      <div style="margin-top:28px;">
+        <div class="section-header">
+          <div class="section-title">Recent activity feed</div>
+        </div>
+        <div class="panel">
+          <div class="notif-item">
+            <div class="notif-avatar" style="background:var(--gold-light);color:var(--amber);">16A</div>
+            <div class="notif-body">
+              <div class="notif-text">16Arlington shipped 4 items to Clipper. Packaging: <strong>Supplier provided</strong>.</div>
+              <div class="notif-time">Today · 09:14</div>
+            </div>
+          </div>
+          <div class="notif-item">
+            <div class="notif-avatar" style="background:var(--blue-light);color:var(--blue);">CL</div>
+            <div class="notif-body">
+              <div class="notif-text">Clipper Logistics: Order TRV-2039 picked and packed. Handover to DPD complete.</div>
+              <div class="notif-time">Today · 08:55</div>
+            </div>
+          </div>
+          <div class="notif-item">
+            <div class="notif-avatar" style="background:var(--green-light);color:var(--green);">SP</div>
+            <div class="notif-body">
+              <div class="notif-text">Shopify: New order TRV-2041 placed. Item: Roksanda Evening Coat. Webhook dispatched to 3PL.</div>
+              <div class="notif-time">Yesterday · 14:32</div>
+            </div>
+          </div>
+          <div class="notif-item">
+            <div class="notif-avatar" style="background:var(--stone);color:var(--accent);">RP</div>
+            <div class="notif-body">
+              <div class="notif-text">Rejina Pyo confirmed 3 new items for consignment. Awaiting shipment to Clipper.</div>
+              <div class="notif-time">Yesterday · 11:20</div>
+            </div>
+          </div>
+          <div class="notif-item">
+            <div class="notif-avatar" style="background:var(--gold-light);color:var(--amber);">EL</div>
+            <div class="notif-body">
+              <div class="notif-text">Edeline Lee: 2 items flagged in QC. Designer notified via email.</div>
+              <div class="notif-time">2 days ago · 16:04</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== TRACKING PAGE ========== -->
+    <div class="page" id="page-tracking">
+      <div class="map-container">
+        <div class="map-search">
+          <input type="text" id="tracking-input" placeholder="Enter tracking number (e.g. TRV-2041, DHL-8842991)…" value="">
+          <button onclick="doTrack()">Track</button>
+        </div>
+        <div class="map-area" id="map-area">
+          <svg class="map-svg" viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg">
+            <!-- UK simplified map -->
+            <rect width="900" height="340" fill="#dde3ef"/>
+            <!-- Simplified UK landmass -->
+            <path d="M340,20 L380,15 L420,25 L450,20 L470,35 L480,60 L490,80 L500,100 L510,120 L520,150 L530,180 L520,200 L510,220 L500,240 L490,260 L480,280 L470,300 L450,320 L430,330 L410,325 L390,310 L370,295 L350,280 L330,260 L320,240 L315,220 L310,200 L305,180 L308,160 L315,140 L320,120 L325,100 L330,80 L335,60 L338,40 Z" fill="#c8d4c0" stroke="#b8c8b0" stroke-width="1"/>
+            <!-- Scotland upper part -->
+            <path d="M340,20 L355,10 L375,5 L395,8 L415,12 L430,8 L445,15 L450,20 L420,25 L380,15 Z" fill="#c0ccb8" stroke="#b0c0a8" stroke-width="1"/>
+            <!-- Route line -->
+            <line id="route-line" x1="0" y1="0" x2="0" y2="0" stroke="#2c4a7a" stroke-width="2" stroke-dasharray="6,4" opacity="0"/>
+            <!-- Origin marker -->
+            <circle id="origin-dot" cx="0" cy="0" r="0" fill="#8a5c2e" opacity="0"/>
+            <!-- Current marker -->
+            <circle id="current-dot" cx="0" cy="0" r="0" fill="#3d6b4f" opacity="0"/>
+            <circle id="current-dot-pulse" cx="0" cy="0" r="0" fill="none" stroke="#3d6b4f" stroke-width="2" opacity="0">
+              <animate attributeName="r" from="8" to="18" dur="2s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" from="0.6" to="0" dur="2s" repeatCount="indefinite"/>
+            </circle>
+            <!-- Destination marker -->
+            <rect id="dest-marker" x="0" y="0" width="0" height="0" rx="2" fill="#2c2c2c" opacity="0"/>
+            <!-- Labels -->
+            <text id="origin-label" x="0" y="0" font-size="11" fill="#8a5c2e" font-family="DM Sans,sans-serif" opacity="0"></text>
+            <text id="current-label" x="0" y="0" font-size="11" fill="#3d6b4f" font-family="DM Sans,sans-serif" opacity="0"></text>
+            <text id="dest-label" x="0" y="0" font-size="11" fill="#2c2c2c" font-family="DM Sans,sans-serif" opacity="0"></text>
+            <text id="map-hint" x="450" y="175" font-size="14" fill="#8a9aaa" font-family="DM Sans,sans-serif" text-anchor="middle">Enter a tracking number above</text>
+          </svg>
+        </div>
+        <div class="track-result" id="track-result" style="display:none;">
+          <div class="track-info">
+            <div class="track-field"><label>Tracking ref</label><span id="tr-ref">—</span></div>
+            <div class="track-field"><label>Item</label><span id="tr-item">—</span></div>
+            <div class="track-field"><label>Current location</label><span id="tr-loc">—</span></div>
+            <div class="track-field"><label>ETA</label><span id="tr-eta">—</span></div>
+          </div>
+          <div class="track-timeline" style="margin-top:20px;">
+            <div class="track-step">
+              <div class="track-step-dot" id="ts1" style="background:var(--green);"></div>
+              <div class="track-step-label">Dispatched<br>from supplier</div>
+            </div>
+            <div class="track-step-line" id="tl1" style="background:var(--stone);"></div>
+            <div class="track-step">
+              <div class="track-step-dot" id="ts2" style="background:var(--stone);"></div>
+              <div class="track-step-label">In transit</div>
+            </div>
+            <div class="track-step-line" id="tl2" style="background:var(--stone);"></div>
+            <div class="track-step">
+              <div class="track-step-dot" id="ts3" style="background:var(--stone);"></div>
+              <div class="track-step-label">At 3PL<br>facility</div>
+            </div>
+            <div class="track-step-line" id="tl3" style="background:var(--stone);"></div>
+            <div class="track-step">
+              <div class="track-step-dot" id="ts4" style="background:var(--stone);"></div>
+              <div class="track-step-label">Picked &amp;<br>packed</div>
+            </div>
+            <div class="track-step-line" id="tl4" style="background:var(--stone);"></div>
+            <div class="track-step">
+              <div class="track-step-dot" id="ts5" style="background:var(--stone);"></div>
+              <div class="track-step-label">Out for<br>delivery</div>
+            </div>
+            <div class="track-step-line" id="tl5" style="background:var(--stone);"></div>
+            <div class="track-step">
+              <div class="track-step-dot" id="ts6" style="background:var(--stone);"></div>
+              <div class="track-step-label">Delivered</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Active shipments</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Tracking ref</th><th>Designer</th><th>Items</th><th>Stage</th><th>From → To</th><th>ETA</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            <tr onclick="quickTrack('DHL-8842991')">
+              <td><span style="font-family:'DM Mono',monospace;font-size:12px;">DHL-8842991</span></td>
+              <td>Ahluwalia</td><td>6 items</td>
+              <td><span class="badge badge-amber">In transit</span></td>
+              <td class="td-secondary">Manchester → Clipper, Rugby</td>
+              <td>8 Apr</td>
+              <td><button class="btn-sm" onclick="quickTrack('DHL-8842991');event.stopPropagation()">Track</button></td>
+            </tr>
+            <tr onclick="quickTrack('DPD-3310882')">
+              <td><span style="font-family:'DM Mono',monospace;font-size:12px;">DPD-3310882</span></td>
+              <td>Roksanda</td><td>1 item</td>
+              <td><span class="badge badge-green">Out for delivery</span></td>
+              <td class="td-secondary">Clipper → Customer (London)</td>
+              <td>Today</td>
+              <td><button class="btn-sm" onclick="quickTrack('DPD-3310882');event.stopPropagation()">Track</button></td>
+            </tr>
+            <tr onclick="quickTrack('UPS-7741209')">
+              <td><span style="font-family:'DM Mono',monospace;font-size:12px;">UPS-7741209</span></td>
+              <td>16Arlington</td><td>4 items</td>
+              <td><span class="badge badge-blue">Received at 3PL</span></td>
+              <td class="td-secondary">London → Clipper, Rugby</td>
+              <td>Arrived</td>
+              <td><button class="btn-sm" onclick="quickTrack('UPS-7741209');event.stopPropagation()">Track</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========== SHOPIFY PAGE ========== -->
+    <div class="page" id="page-shopify">
+      <div class="shopify-status">
+        <div class="shopify-dot"></div>
+        <div class="shopify-text">Connected to TROVE Shopify store — webhooks active</div>
+        <div style="margin-left:auto;font-size:12px;color:var(--green);font-family:'DM Mono',monospace;">shop.trove.com</div>
+      </div>
+
+      <div class="panel-grid">
+        <div class="panel">
+          <div class="panel-title">Webhook configuration</div>
+          <div class="detail-row"><div class="detail-label">Store URL</div><div class="detail-val" style="font-family:'DM Mono',monospace;font-size:12px;">shop.trove.com</div></div>
+          <div class="detail-row"><div class="detail-label">Webhook endpoint</div><div class="detail-val" style="font-family:'DM Mono',monospace;font-size:12px;">api.trove.com/webhooks/shopify</div></div>
+          <div class="detail-row"><div class="detail-label">3PL notify endpoint</div><div class="detail-val" style="font-family:'DM Mono',monospace;font-size:12px;">clipper.api/trove/order</div></div>
+          <div class="detail-row"><div class="detail-label">Supplier notify</div><div class="detail-val"><span class="badge badge-green">Email + portal</span></div></div>
+          <div class="detail-row"><div class="detail-label">Events subscribed</div><div class="detail-val">orders/create, orders/paid, fulfillments/update</div></div>
+          <div class="detail-row"><div class="detail-label">Last sync</div><div class="detail-val">Today 14:32</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Order flow on purchase</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <div style="width:22px;height:22px;border-radius:50%;background:var(--black);color:var(--white);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;margin-top:1px;">1</div>
+              <div><div style="font-size:13px;font-weight:500;">Shopify order placed</div><div style="font-size:12px;color:var(--muted);">Webhook fires to TROVE platform</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <div style="width:22px;height:22px;border-radius:50%;background:var(--black);color:var(--white);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;margin-top:1px;">2</div>
+              <div><div style="font-size:13px;font-weight:500;">Item location checked</div><div style="font-size:12px;color:var(--muted);">At supplier → supplier notified. At 3PL → Clipper notified.</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <div style="width:22px;height:22px;border-radius:50%;background:var(--black);color:var(--white);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;margin-top:1px;">3</div>
+              <div><div style="font-size:13px;font-weight:500;">Packaging instruction sent</div><div style="font-size:12px;color:var(--muted);">TROVE branded or supplier — per item record.</div></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <div style="width:22px;height:22px;border-radius:50%;background:var(--black);color:var(--white);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;margin-top:1px;">4</div>
+              <div><div style="font-size:13px;font-weight:500;">Tracking issued to buyer</div><div style="font-size:12px;color:var(--muted);">Customer receives tracking link via Shopify.</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Recent webhook events</div>
+        <button class="topbar-btn" style="font-size:12px;padding:6px 14px;" onclick="simulateWebhook()">Simulate order</button>
+      </div>
+      <div class="table-wrap">
+        <div id="webhook-log">
+          <div class="webhook-row"><span class="webhook-method">POST</span><span class="webhook-url">/webhooks/shopify → orders/paid #TRV-2041</span><span class="webhook-status">200 OK</span><span class="webhook-time">Today 14:32</span></div>
+          <div class="webhook-row"><span class="webhook-method">POST</span><span class="webhook-url">/webhooks/shopify → orders/paid #TRV-2040</span><span class="webhook-status">200 OK</span><span class="webhook-time">Today 11:18</span></div>
+          <div class="webhook-row"><span class="webhook-method">POST</span><span class="webhook-url">/webhooks/shopify → fulfillments/update #TRV-2039</span><span class="webhook-status">200 OK</span><span class="webhook-time">Yesterday 16:55</span></div>
+          <div class="webhook-row"><span class="webhook-method">POST</span><span class="webhook-url">/webhooks/shopify → orders/paid #TRV-2038</span><span class="webhook-status">200 OK</span><span class="webhook-time">Yesterday 13:40</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== INSURANCE PAGE ========== -->
+    <div class="page" id="page-insurance">
+      <div class="insurance-summary">
+        <div class="ins-field"><label>Total declared value</label><span>£68,400</span></div>
+        <div class="ins-field"><label>Items covered</label><span>24</span></div>
+        <div class="ins-field"><label>At 3PL (Clipper)</label><span>£44,200</span></div>
+        <div class="ins-field"><label>In transit</label><span>£11,800</span></div>
+        <div class="ins-field"><label>With suppliers</label><span>£12,400</span></div>
+      </div>
+
+      <div class="filter-bar" style="margin-bottom:16px;">
+        <input type="text" placeholder="Search by SKU or designer…" oninput="filterInsurance(this.value)">
+        <select onchange="filterInsuranceCat(this.value)">
+          <option value="">All categories</option>
+          <option>Outerwear</option><option>Dresses</option><option>Knitwear</option><option>Accessories</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>SKU</th><th>Designer</th><th>Description</th><th>Category</th><th>Location</th><th>RRP</th><th>Insured value</th><th>Condition</th></tr>
+          </thead>
+          <tbody id="insurance-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ADD ITEM MODAL -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add consignment item</div>
+      <span class="modal-close" onclick="closeModal()">×</span>
+    </div>
+    <div class="modal-body">
+      <div class="modal-grid">
+        <div class="form-field"><label>Designer</label>
+          <select id="new-designer">
+            <option>16Arlington</option><option>Ahluwalia</option><option>Edeline Lee</option>
+            <option>Roksanda</option><option>Simone Rocha</option><option>Standing Ground</option>
+            <option>Emilia Wickstead</option><option>Rejina Pyo</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Category</label>
+          <select id="new-category">
+            <option>Outerwear</option><option>Dresses</option><option>Knitwear</option>
+            <option>Accessories</option><option>Trousers</option><option>Tops</option>
+          </select>
+        </div>
+        <div class="form-field" style="grid-column:1/-1;"><label>Description</label>
+          <input type="text" id="new-desc" placeholder="e.g. Feather-trim evening coat in ivory">
+        </div>
+        <div class="form-field"><label>RRP (£)</label>
+          <input type="number" id="new-rrp" placeholder="0">
+        </div>
+        <div class="form-field"><label>Current location</label>
+          <select id="new-location">
+            <option value="supplier">With supplier</option>
+            <option value="3pl">At 3PL facility</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Packaging</label>
+          <select id="new-packaging">
+            <option value="trove">TROVE branded</option>
+            <option value="supplier">Supplier provides</option>
+          </select>
+        </div>
+        <div class="form-field"><label>Status</label>
+          <select id="new-status">
+            <option>Live</option><option>QC review</option><option>Awaiting shipment</option><option>Sold</option>
+          </select>
+        </div>
+        <div class="form-field" style="grid-column:1/-1;"><label>Notes</label>
+          <textarea id="new-notes" placeholder="Any condition notes, special instructions…"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="addItem()">Add item</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+let inventory = [
+  {sku:'16A-OW-001',designer:'16Arlington',desc:'Feather-trim coat, ivory',category:'Outerwear',location:'3pl',packaging:'trove',status:'Live',rrp:2800,listed:'12 Mar',condition:'Excellent'},
+  {sku:'16A-OW-002',designer:'16Arlington',desc:'Velvet tuxedo blazer, midnight',category:'Outerwear',location:'3pl',packaging:'trove',status:'Live',rrp:1950,listed:'12 Mar',condition:'Excellent'},
+  {sku:'16A-DR-001',designer:'16Arlington',desc:'Sequin midi dress, champagne',category:'Dresses',location:'3pl',packaging:'supplier',status:'Live',rrp:1750,listed:'12 Mar',condition:'Excellent'},
+  {sku:'16A-DR-002',designer:'16Arlington',desc:'Silk slip dress, emerald',category:'Dresses',location:'supplier',packaging:'trove',status:'Awaiting shipment',rrp:1200,listed:'—',condition:'New'},
+  {sku:'AH-KN-001',designer:'Ahluwalia',desc:'Hand-knit merino sweater, multi',category:'Knitwear',location:'supplier',packaging:'trove',status:'In transit',rrp:680,listed:'—',condition:'New'},
+  {sku:'AH-KN-002',designer:'Ahluwalia',desc:'Cable-knit cardigan, ecru',category:'Knitwear',location:'supplier',packaging:'trove',status:'In transit',rrp:590,listed:'—',condition:'New'},
+  {sku:'AH-TR-001',designer:'Ahluwalia',desc:'Wide-leg tailored trousers',category:'Trousers',location:'supplier',packaging:'trove',status:'In transit',rrp:480,listed:'—',condition:'New'},
+  {sku:'EL-DR-001',designer:'Edeline Lee',desc:'Floral organza tea dress',category:'Dresses',location:'3pl',packaging:'trove',status:'QC review',rrp:1100,listed:'—',condition:'Good'},
+  {sku:'EL-DR-002',designer:'Edeline Lee',desc:'Ponte wrap dress, cobalt',category:'Dresses',location:'3pl',packaging:'trove',status:'QC review',rrp:890,listed:'—',condition:'Good'},
+  {sku:'RK-OW-001',designer:'Roksanda',desc:'Sculptural wool coat, camel',category:'Outerwear',location:'3pl',packaging:'supplier',status:'Live',rrp:2200,listed:'18 Feb',condition:'Excellent'},
+  {sku:'RK-OW-002',designer:'Roksanda',desc:'Double-breasted blazer, grey',category:'Outerwear',location:'3pl',packaging:'supplier',status:'Live',rrp:1650,listed:'18 Feb',condition:'Excellent'},
+  {sku:'RK-OW-003',designer:'Roksanda',desc:'Evening coat, dusty rose',category:'Outerwear',location:'3pl',packaging:'supplier',status:'Sold',rrp:2800,listed:'18 Feb',condition:'Excellent'},
+  {sku:'SR-DR-001',designer:'Simone Rocha',desc:'Bow-embellished tulle dress',category:'Dresses',location:'3pl',packaging:'trove',status:'Live',rrp:3200,listed:'5 Mar',condition:'New'},
+  {sku:'SR-DR-002',designer:'Simone Rocha',desc:'Pearl-trim blouse, white',category:'Tops',location:'3pl',packaging:'trove',status:'Live',rrp:890,listed:'5 Mar',condition:'New'},
+  {sku:'SR-AC-001',designer:'Simone Rocha',desc:'Floral headband, silk',category:'Accessories',location:'3pl',packaging:'trove',status:'Live',rrp:320,listed:'5 Mar',condition:'New'},
+  {sku:'SG-TR-001',designer:'Standing Ground',desc:'Hand-dyed linen trousers',category:'Trousers',location:'supplier',packaging:'supplier',status:'Awaiting shipment',rrp:420,listed:'—',condition:'New'},
+  {sku:'SG-TR-002',designer:'Standing Ground',desc:'Waxed cotton wide-legs',category:'Trousers',location:'supplier',packaging:'supplier',status:'Awaiting shipment',rrp:480,listed:'—',condition:'New'},
+  {sku:'SG-KN-001',designer:'Standing Ground',desc:'Brushed mohair boxy knit',category:'Knitwear',location:'3pl',packaging:'supplier',status:'Live',rrp:380,listed:'20 Feb',condition:'Excellent'},
+  {sku:'EW-DR-001',designer:'Emilia Wickstead',desc:'Column gown, dusty lilac',category:'Dresses',location:'3pl',packaging:'trove',status:'Live',rrp:2800,listed:'1 Mar',condition:'New'},
+  {sku:'EW-OW-001',designer:'Emilia Wickstead',desc:'Belted wool coat, caramel',category:'Outerwear',location:'3pl',packaging:'trove',status:'Live',rrp:2400,listed:'1 Mar',condition:'New'},
+  {sku:'RP-DR-001',designer:'Rejina Pyo',desc:'Asymmetric linen dress, sage',category:'Dresses',location:'supplier',packaging:'trove',status:'Awaiting shipment',rrp:690,listed:'—',condition:'New'},
+  {sku:'RP-TR-001',designer:'Rejina Pyo',desc:'Pleated culottes, cream',category:'Trousers',location:'supplier',packaging:'trove',status:'Awaiting shipment',rrp:480,listed:'—',condition:'New'},
+  {sku:'RP-AC-001',designer:'Rejina Pyo',desc:'Structured tote, tan leather',category:'Accessories',location:'supplier',packaging:'trove',status:'Awaiting shipment',rrp:580,listed:'—',condition:'New'},
+  {sku:'AH-AC-001',designer:'Ahluwalia',desc:'Beaded collar necklace',category:'Accessories',location:'supplier',packaging:'trove',status:'In transit',rrp:280,listed:'—',condition:'New'},
+];
+
+let skuCounter = inventory.length + 1;
+
+// ── RENDER ────────────────────────────────────────────────────────────────
+function locBadge(loc) {
+  if(loc==='3pl') return '<span class="loc-dot"><span class="dot dot-green"></span>3PL facility</span>';
+  return '<span class="loc-dot"><span class="dot dot-amber"></span>With supplier</span>';
+}
+function pkgBadge(p) {
+  if(p==='trove') return '<span class="badge badge-gold">TROVE branded</span>';
+  return '<span class="badge badge-stone">Supplier</span>';
+}
+function statusBadge(s) {
+  const map = {
+    'Live':'badge-green','QC review':'badge-red','Awaiting shipment':'badge-stone',
+    'In transit':'badge-amber','Sold':'badge-blue'
+  };
+  return `<span class="badge ${map[s]||'badge-stone'}">${s}</span>`;
+}
+
+function renderInventory(data) {
+  const tbody = document.getElementById('inventory-tbody');
+  const empty = document.getElementById('empty-inventory');
+  if(!data.length){ tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = data.map(item=>`
+    <tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:11px;">${item.sku}</span></td>
+      <td style="font-weight:500;">${item.designer}</td>
+      <td>${item.desc}</td>
+      <td><span class="badge badge-stone">${item.category}</span></td>
+      <td>${locBadge(item.location)}</td>
+      <td>${pkgBadge(item.packaging)}</td>
+      <td>${statusBadge(item.status)}</td>
+      <td>£${item.rrp.toLocaleString()}</td>
+      <td class="td-secondary">${item.listed}</td>
+    </tr>
+  `).join('');
+  // stats
+  document.getElementById('stat-total').textContent = data.length;
+  document.getElementById('stat-supplier').textContent = data.filter(i=>i.location==='supplier').length;
+  document.getElementById('stat-3pl').textContent = data.filter(i=>i.location==='3pl').length;
+}
+
+function renderInsurance(data) {
+  document.getElementById('insurance-tbody').innerHTML = data.map(item=>`
+    <tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:11px;">${item.sku}</span></td>
+      <td style="font-weight:500;">${item.designer}</td>
+      <td>${item.desc}</td>
+      <td><span class="badge badge-stone">${item.category}</span></td>
+      <td>${locBadge(item.location)}</td>
+      <td>£${item.rrp.toLocaleString()}</td>
+      <td style="font-weight:500;">£${item.rrp.toLocaleString()}</td>
+      <td><span class="badge ${item.condition==='New'?'badge-green':'badge-blue'}">${item.condition}</span></td>
+    </tr>
+  `).join('');
+}
+
+// ── FILTERS ───────────────────────────────────────────────────────────────
+function filterTable() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const d = document.getElementById('filter-designer').value;
+  const c = document.getElementById('filter-category').value;
+  const l = document.getElementById('filter-location').value;
+  const p = document.getElementById('filter-packaging').value;
+  const filtered = inventory.filter(i=>{
+    if(q && !`${i.sku} ${i.designer} ${i.desc}`.toLowerCase().includes(q)) return false;
+    if(d && i.designer!==d) return false;
+    if(c && i.category!==c) return false;
+    if(l && i.location!==l) return false;
+    if(p && i.packaging!==p) return false;
+    return true;
+  });
+  renderInventory(filtered);
+}
+function clearFilters() {
+  document.getElementById('search-input').value='';
+  ['filter-designer','filter-category','filter-location','filter-packaging'].forEach(id=>document.getElementById(id).value='');
+  renderInventory(inventory);
+}
+function filterInsurance(q) { renderInsurance(inventory.filter(i=>`${i.sku} ${i.designer}`.toLowerCase().includes(q.toLowerCase()))); }
+function filterInsuranceCat(c) { renderInsurance(c ? inventory.filter(i=>i.category===c) : inventory); }
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────
+const pageTitles = {
+  inventory:'All inventory', notifications:'Notifications & alerts',
+  tracking:'Order tracking', shopify:'Shopify integration', insurance:'Insurance register'
+};
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{ if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+name+"'")) n.classList.add('active'); });
+  document.getElementById('page-title').textContent = pageTitles[name]||name;
+  if(name==='insurance') renderInsurance(inventory);
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────
+function openAddModal() { document.getElementById('add-modal').classList.add('open'); }
+function closeModal() { document.getElementById('add-modal').classList.remove('open'); }
+function addItem() {
+  const designer = document.getElementById('new-designer').value;
+  const category = document.getElementById('new-category').value;
+  const desc = document.getElementById('new-desc').value || 'New item';
+  const rrp = parseInt(document.getElementById('new-rrp').value)||0;
+  const location = document.getElementById('new-location').value;
+  const packaging = document.getElementById('new-packaging').value;
+  const status = document.getElementById('new-status').value;
+  const prefix = designer.replace(/\s/g,'').substring(0,2).toUpperCase();
+  const catPrefix = category.substring(0,2).toUpperCase();
+  const sku = `${prefix}-${catPrefix}-${String(skuCounter++).padStart(3,'0')}`;
+  inventory.unshift({sku,designer,desc,category,location,packaging,status,rrp,listed:status==='Live'?'Today':'—',condition:'New'});
+  closeModal();
+  filterTable();
+}
+
+// ── TRACKING MAP ──────────────────────────────────────────────────────────
+const trackingData = {
+  'DHL-8842991': {ref:'DHL-8842991',item:'Ahluwalia — 6 items',loc:'In transit, M62 corridor',eta:'8 Apr 2026',stage:2,
+    ox:200,oy:80,cx:340,cy:140,dx:430,dy:190,ol:'Manchester',cl:'In transit',dl:'Clipper, Rugby'},
+  'DPD-3310882': {ref:'DPD-3310882',item:'Roksanda Evening Coat (RK-OW-003)',loc:'Out for delivery, London',eta:'Today',stage:5,
+    ox:430,oy:190,cx:410,cy:270,dx:400,dy:295,ol:'Clipper Rugby',cl:'London N1',dl:'Customer (London)'},
+  'UPS-7741209': {ref:'UPS-7741209',item:'16Arlington — 4 items',loc:'Received at Clipper, Rugby',eta:'Arrived',stage:3,
+    ox:400,oy:295,cx:430,cy:190,dx:430,dy:190,ol:'London',cl:'Clipper',dl:'Clipper, Rugby'},
+  'TRV-2041': {ref:'TRV-2041',item:'Simone Rocha Bow Dress (SR-DR-001)',loc:'At 3PL, awaiting pick',eta:'10 Apr 2026',stage:4,
+    ox:430,oy:190,cx:430,cy:190,dx:395,dy:300,ol:'Clipper',cl:'Clipper',dl:'Customer (SE1)'},
+};
+
+function doTrack() {
+  const val = document.getElementById('tracking-input').value.trim().toUpperCase();
+  const d = trackingData[val] || trackingData['DHL-8842991'];
+  showTrackResult(d);
+}
+function quickTrack(ref) {
+  document.getElementById('tracking-input').value=ref;
+  const d = trackingData[ref];
+  if(d) showTrackResult(d);
+  showPage('tracking');
+}
+function showTrackResult(d) {
+  document.getElementById('track-result').style.display='block';
+  document.getElementById('tr-ref').textContent=d.ref;
+  document.getElementById('tr-item').textContent=d.item;
+  document.getElementById('tr-loc').textContent=d.loc;
+  document.getElementById('tr-eta').textContent=d.eta;
+  document.getElementById('map-hint').style.display='none';
+  // map elements
+  const setEl = (id,attrs)=>{ const el=document.getElementById(id); Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v)); };
+  setEl('route-line',{x1:d.ox,y1:d.oy,x2:d.dx,y2:d.dy,opacity:'0.5'});
+  setEl('origin-dot',{cx:d.ox,cy:d.oy,r:'7',opacity:'1'});
+  setEl('current-dot',{cx:d.cx,cy:d.cy,r:'8',opacity:'1'});
+  setEl('current-dot-pulse',{cx:d.cx,cy:d.cy});
+  document.getElementById('current-dot-pulse').setAttribute('opacity','1');
+  setEl('dest-marker',{x:d.dx-6,y:d.dy-14,width:'12',height:'14',opacity:'1'});
+  setEl('origin-label',{x:d.ox+10,y:d.oy+4,opacity:'1'}); document.getElementById('origin-label').textContent=d.ol;
+  setEl('current-label',{x:d.cx+10,y:d.cy+4,opacity:'1'}); document.getElementById('current-label').textContent=d.cl;
+  setEl('dest-label',{x:d.dx+10,y:d.dy+4,opacity:'1'}); document.getElementById('dest-label').textContent=d.dl;
+  document.getElementById('map-hint').setAttribute('opacity','0');
+  // timeline
+  const dots = ['ts1','ts2','ts3','ts4','ts5','ts6'];
+  const lines = ['tl1','tl2','tl3','tl4','tl5'];
+  dots.forEach((id,i)=>{ document.getElementById(id).style.background = i<d.stage ? 'var(--green)' : i===d.stage-1?'var(--gold)':'var(--stone)'; });
+  lines.forEach((id,i)=>{ document.getElementById(id).style.background = i<d.stage-1?'var(--green)':'var(--stone)'; });
+}
+
+// ── SHOPIFY SIMULATION ────────────────────────────────────────────────────
+let orderNum = 2042;
+function simulateWebhook() {
+  const items = inventory.filter(i=>i.status==='Live');
+  const item = items[Math.floor(Math.random()*items.length)];
+  const ref = 'TRV-'+orderNum++;
+  const log = document.getElementById('webhook-log');
+  const now = new Date();
+  const time = `Today ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+  const row = document.createElement('div');
+  row.className='webhook-row';
+  row.style.background='var(--green-light)';
+  row.innerHTML=`<span class="webhook-method">POST</span><span class="webhook-url">/webhooks/shopify → orders/paid #${ref} (${item.sku})</span><span class="webhook-status">200 OK</span><span class="webhook-time">${time}</span>`;
+  log.insertBefore(row, log.firstChild);
+  setTimeout(()=>row.style.background='',1800);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+renderInventory(inventory);
+renderInsurance(inventory);
+</script>
+</body>
+</html>
